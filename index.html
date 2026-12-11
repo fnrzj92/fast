@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SLOTBOUND // 슬롯바운드: 10라운드 마스터 에디션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #fbbf24;
+      --gold-dark: #b45309;
+      --emerald: #10b981;
+      --obsidian: #06080d;
+      --panel: #0d121d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: var(--obsidian);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.13) 0%, transparent 50%),
+        radial-gradient(circle at 12% 88%, rgba(16, 185, 129, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.12) 0%, transparent 45%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: 'Black Han Sans', sans-serif; letter-spacing: 0.03em; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+
+    /* 캐비닛 메탈 베젤 */
+    .cabinet-bezel {
+      background: linear-gradient(165deg, #182032 0%, #0a0e17 55%, #121827 100%);
+      border: 2px solid rgba(251, 191, 36, 0.35);
+      box-shadow:
+        0 25px 60px -15px rgba(0, 0, 0, 0.92),
+        0 0 35px rgba(251, 191, 36, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+    }
+
+    /* 슬롯 창 프레임 */
+    .reel-window {
+      background: radial-gradient(ellipse at center, #0b101b 0%, #04060a 100%);
+      border: 3px solid #283147;
+      box-shadow:
+        inset 0 14px 26px rgba(0, 0, 0, 0.96),
+        inset 0 -14px 26px rgba(0, 0, 0, 0.96),
+        0 0 0 1px rgba(251, 191, 36, 0.2);
+    }
+
+    /* 개별 슬롯 셀 */
+    .slot-cell {
+      background: linear-gradient(180deg, rgba(24, 32, 52, 0.92) 0%, rgba(12, 17, 29, 0.96) 100%);
+      border: 1.5px solid rgba(71, 85, 105, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px rgba(0, 0, 0, 0.5);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s ease, box-shadow 0.15s ease;
+      overflow: hidden;
+    }
+
+    /* 잠긴 열 스타일 */
+    .cell-locked {
+      border-color: rgba(56, 189, 248, 0.85) !important;
+      background: linear-gradient(180deg, rgba(14, 52, 82, 0.85) 0%, rgba(10, 25, 47, 0.95) 100%) !important;
+      box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.35), 0 0 12px rgba(56, 189, 248, 0.25) !important;
+    }
+
+    /* 보스 봉인 열 스타일 */
+    .cell-boss-sealed {
+      border-color: rgba(244, 63, 94, 0.8) !important;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(65, 14, 28, 0.85),
+        rgba(65, 14, 28, 0.85) 8px,
+        rgba(35, 9, 17, 0.9) 8px,
+        rgba(35, 9, 17, 0.9) 16px
+      ) !important;
+    }
+
+    /* 스킬 타겟 선택 모드 */
+    .cell-targetable {
+      cursor: pointer !important;
+      border-color: #38bdf8 !important;
+      animation: targetPulse 1.1s infinite ease-in-out;
+    }
+    .cell-selected {
+      border-color: #fde047 !important;
+      box-shadow: 0 0 24px rgba(253, 224, 71, 0.85), inset 0 0 12px rgba(253, 224, 71, 0.4) !important;
+      transform: scale(1.06);
+      z-index: 20;
+    }
+
+    @keyframes targetPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.45); }
+      50% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.95); }
+    }
+
+    /* 진짜 릴 세로 회전 애니메이션 */
+    @keyframes verticalBlurSpin {
+      0% { transform: translateY(-28%); filter: blur(3px); opacity: 0.75; }
+      50% { transform: translateY(28%); filter: blur(4px); opacity: 0.6; }
+      100% { transform: translateY(-28%); filter: blur(3px); opacity: 0.75; }
+    }
+    .reel-spinning .cell-inner {
+      animation: verticalBlurSpin 0.1s infinite linear;
+    }
+
+    /* 열 착지 시 엘라스틱 바운스 */
+    @keyframes reelLandBounce {
+      0% { transform: translateY(-22px) scaleY(1.12); }
+      55% { transform: translateY(6px) scaleY(0.94); }
+      80% { transform: translateY(-3px) scaleY(1.02); }
+      100% { transform: translateY(0) scaleY(1); }
+    }
+    .reel-landed {
+      animation: reelLandBounce 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 셀 상태 하이라이트 */
+    .cell-active {
+      border-color: #fbbf24 !important;
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.7), inset 0 0 14px rgba(251, 191, 36, 0.35) !important;
+      transform: scale(1.06);
+      z-index: 15;
+    }
+    .cell-synergy {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 26px rgba(16, 185, 129, 0.75), inset 0 0 16px rgba(16, 185, 129, 0.35) !important;
+      transform: scale(1.08);
+      z-index: 15;
+    }
+    .cell-mult {
+      border-color: #c084fc !important;
+      box-shadow: 0 0 28px rgba(192, 132, 252, 0.8), inset 0 0 16px rgba(192, 132, 252, 0.4) !important;
+      transform: scale(1.08);
+      z-index: 15;
+    }
+    .cell-destroy {
+      border-color: #f43f5e !important;
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.85) !important;
+      z-index: 15;
+    }
+
+    /* 화면 흔들림 (Screen Shake) */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-6px, 4px) rotate(-0.6deg); }
+      30% { transform: translate(6px, -4px) rotate(0.6deg); }
+      45% { transform: translate(-5px, -3px) rotate(-0.4deg); }
+      60% { transform: translate(5px, 3px) rotate(0.4deg); }
+      75% { transform: translate(-3px, 2px) rotate(-0.2deg); }
+    }
+    .shake-screen {
+      animation: screenShake 0.42s ease-in-out;
+    }
+
+    /* 3D 아케이드 SPIN 버튼 */
+    .arcade-spin-btn {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 48%, #d97706 100%);
+      box-shadow:
+        0 6px 0 #78350f,
+        0 12px 24px rgba(245, 158, 11, 0.4),
+        inset 0 2px 2px rgba(255, 255, 255, 0.75);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+    .arcade-spin-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+    .arcade-spin-btn:active:not(:disabled), .arcade-spin-btn.pressed {
+      transform: translateY(5px);
+      box-shadow:
+        0 1px 0 #78350f,
+        0 4px 10px rgba(245, 158, 11, 0.3),
+        inset 0 2px 2px rgba(255, 255, 255, 0.5);
+    }
+
+    /* 물리 레버 애니메이션 */
+    .lever-arm {
+      transform-origin: bottom center;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .lever-pulled {
+      transform: scaleY(0.48) translateY(16px);
+    }
+
+    /* 플로팅 점수 텍스트 */
+    @keyframes floatScore {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -8px) scale(1.15); }
+      80% { opacity: 1; transform: translate(-50%, -28px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -42px) scale(0.9); }
+    }
+    .floating-popup {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      animation: floatScore 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.8);
+    }
+
+    /* 희귀도 테두리 */
+    .rarity-common { border-color: #475569; }
+    .rarity-rare { border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.2); }
+    .rarity-legendary { border-color: #fbbf24; box-shadow: 0 0 20px rgba(251, 191, 36, 0.32); }
+    .rarity-curse { border-color: #f43f5e; box-shadow: 0 0 16px rgba(244, 63, 94, 0.28); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #263147; border-radius: 9999px; }
+  </style>
+</head>
+<body class="flex flex-col justify-between p-2 sm:p-4 max-w-6xl mx-auto relative">
+
+  <!-- 전역 파티클 & 시너지 빔 캔버스 오버레이 -->
+  <canvas id="vfx-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- ==================== 상단 HUD ==================== -->
+  <header class="cabinet-bezel rounded-2xl p-3 sm:p-4 z-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- 타이틀 & 라운드 -->
+      <div class="flex items-center gap-3">
+        <div id="round-badge-box" class="bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 px-3.5 py-1.5 rounded-xl shadow-lg border border-amber-200/60 text-center transition-colors">
+          <div id="hud-round-label" class="text-[10px] font-black tracking-widest uppercase opacity-80">ROUND</div>
+          <div id="hud-round" class="font-display text-2xl sm:text-3xl leading-none">1/10</div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display text-lg sm:text-xl text-amber-400 tracking-wide">SLOTBOUND</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40">10-ROUND MASTER</span>
+          </div>
+          <div class="flex items-baseline gap-3 mt-0.5">
+            <div class="text-xs text-slate-400">
+              목표 <span id="hud-target" class="font-mono-num text-base sm:text-lg font-extrabold text-amber-300">120</span>
+            </div>
+            <div class="text-xs text-slate-400">
+              현재 <span id="hud-score" class="font-mono-num text-lg sm:text-xl font-extrabold text-emerald-400">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 점수 게이지 바 -->
+      <div class="w-full md:w-auto md:flex-1 md:max-w-xs order-3 md:order-2">
+        <div class="flex justify-between text-[11px] font-bold mb-1">
+          <span class="text-slate-400">STAGE PROGRESS</span>
+          <span id="hud-pct" class="font-mono-num text-emerald-300">0%</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-950 rounded-full p-0.5 border border-slate-700/80 shadow-inner">
+          <div id="hud-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-300 transition-all duration-300 shadow-[0_0_12px_rgba(16,185,129,0.6)]" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- 자원 & 유틸 버튼 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 order-2 md:order-3 ml-auto md:ml-0">
+        <div class="bg-slate-950/90 border border-slate-700/80 px-2.5 py-1.5 rounded-xl text-center min-w-[54px]">
+          <div class="text-[10px] text-slate-400 font-bold">남은 스핀</div>
+          <div id="hud-spins" class="font-mono-num text-base sm:text-lg font-extrabold text-cyan-400">5</div>
+        </div>
+        <div class="bg-slate-950/90 border border-sky-500/40 px-2.5 py-1.5 rounded-xl text-center min-w-[60px]">
+          <div class="text-[10px] text-sky-300 font-bold">전술 TP</div>
+          <div class="font-mono-num text-base sm:text-lg font-extrabold text-sky-400">⚡<span id="hud-tp">3</span>/<span id="hud-max-tp">3</span></div>
+        </div>
+        <div class="bg-slate-950/90 border border-slate-700/80 px-2.5 py-1.5 rounded-xl text-center min-w-[58px]">
+          <div class="text-[10px] text-slate-400 font-bold">보유 코인</div>
+          <div class="font-mono-num text-base sm:text-lg font-extrabold text-yellow-400">💰<span id="hud-coins">10</span></div>
+        </div>
+        <button id="btn-mute" onclick="toggleMute()" title="사운드 켜기/끄기" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 w-10 h-11 rounded-xl flex items-center justify-center text-lg transition">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- 보스 기믹 경고 배너 (보스 라운드에만 활성화) -->
+    <div id="boss-banner" class="hidden mt-3 bg-gradient-to-r from-rose-950/90 via-red-900/60 to-rose-950/90 border border-rose-500/70 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-[0_0_20px_rgba(244,63,94,0.25)]">
+      <div class="flex items-center gap-2.5">
+        <span id="boss-icon" class="text-2xl">👹</span>
+        <div>
+          <div class="text-xs font-black text-rose-300 tracking-wide uppercase" id="boss-name">BOSS STAGE</div>
+          <div class="text-xs text-rose-100/90" id="boss-desc">보스 특수 규칙이 활성화되었습니다.</div>
+        </div>
+      </div>
+      <span class="text-[11px] font-mono-num font-bold bg-rose-950 text-rose-300 border border-rose-500/50 px-2.5 py-1 rounded-lg">BOSS BLIND</span>
+    </div>
+
+    <!-- 장착 유물 바 -->
+    <div class="mt-2.5 pt-2.5 border-t border-slate-800/90 flex items-center gap-2 flex-wrap">
+      <span class="text-xs font-extrabold text-amber-400/90 flex items-center gap-1">🏺 장착 유물:</span>
+      <div id="hud-relics" class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs text-slate-500">아직 장착된 유물이 없습니다 (라운드 클리어 시 상점에서 구매)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 중앙 메인 스테이지 ==================== -->
+  <main id="main-stage" class="my-3 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch flex-1 z-10">
+    
+    <!-- 슬롯 캐비닛 (8컬럼) -->
+    <section class="lg:col-span-8 cabinet-bezel rounded-2xl p-3 sm:p-5 flex flex-col justify-between relative">
+      
+      <!-- 실시간 연산 전광판 (Chips × Mult = Total) -->
+      <div class="bg-slate-950 border-2 border-slate-800 rounded-xl p-2.5 sm:p-3 mb-3 flex flex-wrap items-center justify-between gap-2 shadow-inner">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+          <span class="text-xs font-extrabold text-slate-300 tracking-wide">PAYOUT ENGINE</span>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2.5 font-mono-num text-sm sm:text-base font-extrabold ml-auto">
+          <div class="bg-sky-950/90 border border-sky-500/40 text-sky-300 px-2.5 py-1 rounded-lg shadow">
+            기본점수 <span id="calc-chips" class="text-white">0</span>
+          </div>
+          <span class="text-amber-400 text-lg">×</span>
+          <div class="bg-purple-950/90 border border-purple-500/40 text-purple-300 px-2.5 py-1 rounded-lg shadow">
+            배수 <span id="calc-mult" class="text-white">1.0</span>
+          </div>
+          <span class="text-amber-400 text-lg">=</span>
+          <div class="bg-emerald-950/90 border border-emerald-400/60 text-emerald-300 px-3 py-1 rounded-lg text-base sm:text-lg shadow-[0_0_15px_rgba(16,185,129,0.25)]">
+            +<span id="calc-total">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 스킬 타겟 안내 배너 -->
+      <div id="skill-prompt" class="hidden mb-2.5 bg-sky-950/90 border border-sky-400/80 text-sky-200 rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-between">
+        <span id="skill-prompt-text">🎯 대상 셀을 클릭하세요.</span>
+        <button onclick="cancelSkillMode()" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg text-[11px]">취소</button>
+      </div>
+
+      <!-- 슬롯 릴 창 + 우측 물리 레버 -->
+      <div class="flex items-stretch gap-2.5 sm:gap-3.5 my-auto">
+        <!-- 3x5 슬롯 그리드 -->
+        <div class="reel-window flex-1 rounded-2xl p-2.5 sm:p-3.5 relative">
+          <div id="slot-grid" class="grid grid-cols-5 gap-2 sm:gap-2.5">
+            <!-- JS로 15개 슬롯 셀 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 데스크탑 물리 슬롯 레버 -->
+        <div onclick="handleSpin()" title="레버를 당겨 스핀!" class="hidden sm:flex flex-col items-center justify-end w-9 pb-3 cursor-pointer group">
+          <div id="lever-arm" class="lever-arm flex flex-col items-center">
+            <div class="w-6 h-6 rounded-full bg-gradient-to-br from-rose-400 via-red-600 to-rose-900 shadow-[0_0_12px_rgba(244,63,94,0.7)] border border-rose-300/60 group-hover:scale-110 transition"></div>
+            <div class="w-2 h-28 bg-gradient-to-r from-slate-400 via-slate-100 to-slate-500 rounded-full shadow"></div>
+          </div>
+          <div class="w-7 h-7 rounded-lg bg-slate-800 border-2 border-amber-500/50 shadow-inner -mt-1"></div>
+        </div>
+      </div>
+
+      <!-- 전술 액티브 스킬 바 (TP 소모) -->
+      <div class="mt-3.5 sm:pr-12">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-extrabold text-sky-300 tracking-wide">⚡ 전술 액티브 스킬 (매 라운드 TP 회복)</span>
+          <span class="text-[10px] text-slate-400">스핀 전·후 자유롭게 개입 가능</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button id="skill-lock" onclick="startSkillMode('lock')" class="skill-btn bg-slate-900 hover:bg-sky-950/80 active:scale-95 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 hover:border-sky-400/70 rounded-xl p-2 text-left transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-sky-300">🔒 릴 고정</span>
+              <span class="text-[10px] font-mono-num font-bold bg-sky-950 text-sky-300 px-1.5 py-0.5 rounded">⚡1</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5 leading-tight">1개 열을 다음 스핀까지 고정</div>
+          </button>
+
+          <button id="skill-swap" onclick="startSkillMode('swap')" class="skill-btn bg-slate-900 hover:bg-amber-950/80 active:scale-95 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 hover:border-amber-400/70 rounded-xl p-2 text-left transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-300">🔄 위치 교환</span>
+              <span class="text-[10px] font-mono-num font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded">⚡1</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5 leading-tight">두 칸의 심볼 자리를 맞바꿈</div>
+          </button>
+
+          <button id="skill-overdrive" onclick="startSkillMode('overdrive')" class="skill-btn bg-slate-900 hover:bg-purple-950/80 active:scale-95 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 hover:border-purple-400/70 rounded-xl p-2 text-left transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-purple-300">⚡ 즉시 재발동</span>
+              <span class="text-[10px] font-mono-num font-bold bg-purple-950 text-purple-300 px-1.5 py-0.5 rounded">⚡2</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5 leading-tight">심볼 1개의 효과를 즉시 재발동</div>
+          </button>
+
+          <button id="skill-purge" onclick="startSkillMode('purge')" class="skill-btn bg-slate-900 hover:bg-rose-950/80 active:scale-95 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 hover:border-rose-400/70 rounded-xl p-2 text-left transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-rose-300">🧹 정화 소각</span>
+              <span class="text-[10px] font-mono-num font-bold bg-rose-950 text-rose-300 px-1.5 py-0.5 rounded">⚡1</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5 leading-tight">칸의 기물/저주를 덱에서 영구 소각</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측 시너지 & 정산 피드 (4컬럼) -->
+    <aside class="lg:col-span-4 cabinet-bezel rounded-2xl p-3.5 sm:p-4 flex flex-col max-h-[300px] lg:max-h-none">
+      <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800">
+        <h2 class="text-xs sm:text-sm font-black text-amber-300 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          연쇄 시너지 & 전술 로그
+        </h2>
+        <button onclick="clearLog()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">비우기</button>
+      </div>
+      <div id="synergy-log" class="flex-1 overflow-y-auto space-y-1.5 text-xs pr-1">
+        <div class="text-slate-400 leading-relaxed">🎰 <b class="text-amber-300">SPIN</b>을 눌러 10라운드 정복을 시작하세요!</div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== 하단 컨트롤 데크 ==================== -->
+  <footer class="cabinet-bezel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 z-10">
+    <div class="flex items-center gap-2">
+      <button onclick="openDeckModal()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-600/80 text-slate-100 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition flex items-center gap-2 shadow">
+        <span>🃏 내 덱 보기</span>
+        <span id="hud-deck-count" class="bg-amber-500 text-slate-950 font-mono-num font-black text-xs px-2 py-0.5 rounded-full">16</span>
+      </button>
+      <button onclick="openGuideModal()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-600/80 text-slate-300 font-bold py-2.5 px-3.5 rounded-xl text-xs sm:text-sm transition shadow">
+        📖 심볼/보스 도감
+      </button>
+    </div>
+
+    <!-- 메인 3D 아케이드 SPIN 버튼 -->
+    <button id="btn-spin" onclick="handleSpin()" class="arcade-spin-btn w-full sm:w-auto flex-1 sm:max-w-sm disabled:opacity-40 disabled:pointer-events-none text-slate-950 font-display text-xl sm:text-2xl py-3 px-10 rounded-2xl tracking-wider cursor-pointer">
+      🎰 SPIN 돌리기
+    </button>
+  </footer>
+
+  <!-- ==================== 모달 1: 내 덱 보기 & 덱 압축 ==================== -->
+  <div id="modal-deck" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 z-40">
+    <div class="cabinet-bezel rounded-2xl max-w-3xl w-full max-h-[86vh] flex flex-col">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-black text-amber-300">🃏 보유 덱 & 덱 압축 (심볼 영구 제거)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">
+            코인을 사용해 동전이나 저주 기물을 제거하면 핵심 콤보 심볼의 등장 확률이 올라갑니다. (현재 제거 비용: <span id="deck-remove-cost" class="text-yellow-400 font-bold">💰 3</span>)
+          </p>
+        </div>
+        <button onclick="closeModal('modal-deck')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div id="deck-grid" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+      <div class="p-3.5 border-t border-slate-800 bg-slate-950/70 rounded-b-2xl flex items-center justify-between">
+        <span class="text-xs text-slate-300">보유 코인: <b class="text-yellow-400 font-mono-num" id="deck-modal-coins">10</b></span>
+        <button onclick="closeModal('modal-deck')" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-5 rounded-xl text-sm">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 라운드 클리어 상점 ==================== -->
+  <div id="modal-shop" class="fixed inset-0 bg-black/85 backdrop-blur-md hidden items-center justify-center p-3 sm:p-4 z-40">
+    <div class="cabinet-bezel rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col border-amber-400/60">
+      <div class="p-4 sm:p-5 border-b border-slate-800 bg-gradient-to-r from-amber-950/50 via-slate-900 to-emerald-950/40 rounded-t-2xl flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-black tracking-widest text-emerald-400 uppercase" id="shop-clear-label">ROUND CLEAR!</span>
+          <h3 class="text-xl sm:text-2xl font-black text-white">🛒 전술 정비 상점</h3>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <div class="bg-slate-950 px-3 py-1.5 rounded-xl border border-amber-500/40 text-sm font-extrabold text-yellow-400 font-mono-num">
+            💰 <span id="shop-coins">10</span>
+          </div>
+          <button onclick="rerollShop()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-bold py-2 px-3 rounded-xl transition">
+            🔄 상품 리롤 (💰 2)
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5">
+        <!-- 1. 신규 심볼 영입 (3택 1) -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="text-sm font-extrabold text-emerald-400">✨ 신규 심볼 영입 (3택 1 무료)</h4>
+            <button id="btn-skip-symbol" onclick="skipShopSymbol()" class="text-xs bg-slate-800 hover:bg-slate-700 text-yellow-300 border border-yellow-500/30 px-2.5 py-1 rounded-lg font-bold transition">
+              건너뛰고 💰 +4 받기
+            </button>
+          </div>
+          <div id="shop-symbol-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- 2. 패시브 유물 & 전술 TP 강화 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="md:col-span-2">
+            <h4 class="text-sm font-extrabold text-purple-400 mb-2.5">🏺 패시브 유물 상점</h4>
+            <div id="shop-relic-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+          <div>
+            <h4 class="text-sm font-extrabold text-sky-400 mb-2.5">⚡ 전술 시스템 강화</h4>
+            <div class="bg-slate-950 border border-sky-500/40 rounded-2xl p-3.5 flex flex-col justify-between h-[calc(100%-28px)]">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-3xl">🔋</span>
+                  <span class="font-mono-num text-xs font-extrabold text-yellow-400 bg-yellow-950/60 border border-yellow-500/30 px-2 py-0.5 rounded-lg" id="tp-upgrade-cost-badge">💰 7</span>
+                </div>
+                <div class="font-extrabold text-sm text-sky-300">최대 전술 TP +1 확장</div>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed">매 라운드 충전되는 최대 전술 에너지(TP)를 영구적으로 1 증가시킵니다. (현재 최대: <span id="shop-max-tp" class="text-white font-bold">3</span>)</p>
+              </div>
+              <button id="btn-upgrade-tp" onclick="upgradeMaxTP()" class="mt-3 w-full py-2 rounded-xl text-xs font-extrabold transition bg-sky-600 hover:bg-sky-500 text-white shadow">
+                TP 한도 확장
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-800 bg-slate-950/80 rounded-b-2xl flex flex-wrap items-center justify-between gap-3">
+        <button onclick="openDeckModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition">
+          ✂️ 덱 압축(심볼 제거)
+        </button>
+        <div id="next-round-preview" class="text-xs text-slate-300 font-bold"></div>
+        <button onclick="nextRound()" class="bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 active:scale-95 text-slate-950 font-black py-2.5 px-7 rounded-xl text-sm sm:text-base shadow-lg transition">
+          다음 라운드로 출발 ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 3: 도감 및 보스 가이드 ==================== -->
+  <div id="modal-guide" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 z-40">
+    <div class="cabinet-bezel rounded-2xl max-w-4xl w-full max-h-[86vh] flex flex-col">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-lg font-black text-amber-300">📖 10라운드 보스 & 심볼/유물 전체 도감</h3>
+        <button onclick="closeModal('modal-guide')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-5 text-xs sm:text-sm">
+        <div class="bg-slate-950/90 p-3.5 rounded-xl border border-rose-500/40 space-y-1.5 text-slate-300">
+          <div class="font-extrabold text-rose-400">👹 10라운드 보스 블라인드 일정</div>
+          <p>• <b class="text-rose-300">3라운드 [철의 감시자]:</b> 1열(맨 왼쪽 열)이 봉인되어 점수가 무효화되며, 덱에 <b>녹슨 고철</b> 2장이 투입됩니다.</p>
+          <p>• <b class="text-rose-300">6라운드 [시간의 왜곡자]:</b> 라운드 스핀 횟수가 1회 감소하며, 매 스핀마다 15점을 깎는 <b>저주받은 모래시계</b> 2장이 투입됩니다.</p>
+          <p>• <b class="text-rose-300">9라운드 [심연의 수집가]:</b> 기본 배수가 <b>×0.5</b>로 시작합니다. 증폭기·용광로·공명 코어로 배수를 복구하세요.</p>
+          <p>• <b class="text-amber-300">10라운드 [최종 보스: 아키텍트]:</b> 목표 점수 <b>28,000점</b>! 매 스핀마다 빈 칸에 저주 기물을 소환하므로 정화·연금·파괴 시너지를 총동원해야 합니다.</p>
+        </div>
+        <div>
+          <h4 class="font-extrabold text-sky-400 mb-2">🧩 심볼 도감 (20종)</h4>
+          <div id="guide-symbols" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+        <div>
+          <h4 class="font-extrabold text-purple-400 mb-2">🏺 유물 도감 (12종)</h4>
+          <div id="guide-relics" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 text-right">
+        <button onclick="closeModal('modal-guide')" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-5 rounded-xl text-sm">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 4: 게임 오버 / 승리 결과 ==================== -->
+  <div id="modal-result" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+    <div id="result-card" class="cabinet-bezel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 border-rose-500/60">
+      <div id="result-emoji" class="text-5xl">💀</div>
+      <h3 id="result-title" class="font-display text-3xl text-rose-400">GAME OVER</h3>
+      <p id="result-subtitle" class="text-xs sm:text-sm text-slate-300">주어진 스핀 내에 목표 점수를 달성하지 못했습니다.</p>
+      <div class="bg-slate-950 rounded-xl p-4 border border-slate-800 space-y-2 text-xs sm:text-sm">
+        <div class="flex justify-between">
+          <span class="text-slate-400">도달 라운드</span>
+          <span id="stat-round" class="font-mono-num font-extrabold text-white">Round 1 / 10</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">최고 단일 스핀 점수</span>
+          <span id="stat-best-spin" class="font-mono-num font-extrabold text-amber-400">0</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">연쇄 반응 & 정화 횟수</span>
+          <span id="stat-synergies" class="font-mono-num font-extrabold text-emerald-400">0회</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">최종 덱 크기</span>
+          <span id="stat-deck-size" class="font-mono-num font-extrabold text-sky-400">16장</span>
+        </div>
+      </div>
+      <button onclick="initGame()" class="arcade-spin-btn w-full text-slate-950 font-display text-xl py-3 rounded-xl tracking-wide cursor-pointer">
+        🔄 새 게임 다시 시작
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. Web Audio API 프로시저럴 신디사이저 사운드 엔진
+       ========================================================================== */
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, type = 'sine', duration = 0.12, vol = 0.15, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+      tick() { this.playTone(520 + Math.random() * 140, 'triangle', 0.04, 0.05); },
+      reelStop(colIndex) { this.playTone(150 + colIndex * 22, 'sine', 0.14, 0.22, 65); },
+      chime(step) {
+        const baseFreq = 330 * Math.pow(1.065, Math.min(step, 20));
+        this.playTone(baseFreq, 'sine', 0.15, 0.13);
+      },
+      synergy() {
+        this.playTone(587.33, 'triangle', 0.12, 0.16);
+        setTimeout(() => this.playTone(880, 'sine', 0.22, 0.18), 65);
+      },
+      mult() {
+        this.playTone(440, 'sawtooth', 0.14, 0.12, 880);
+        setTimeout(() => this.playTone(1174.66, 'sine', 0.25, 0.16), 85);
+      },
+      curse() {
+        this.playTone(190, 'sawtooth', 0.25, 0.18, 95);
+      },
+      explosion() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.playTone(110, 'sawtooth', 0.42, 0.26, 28);
+        const bufferSize = this.ctx.sampleRate * 0.32;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, now);
+        filter.frequency.exponentialRampToValueAtTime(100, now + 0.32);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      },
+      coin() {
+        this.playTone(987.77, 'sine', 0.08, 0.14);
+        setTimeout(() => this.playTone(1318.51, 'sine', 0.18, 0.14), 65);
+      },
+      victory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          setTimeout(() => this.playTone(n, 'triangle', 0.28, 0.18), idx * 95);
+        });
+      }
+    };
+
+    function toggleMute() {
+      SoundFX.muted = !SoundFX.muted;
+      document.getElementById('btn-mute').textContent = SoundFX.muted ? '🔇' : '🔊';
+    }
+
+    /* ==========================================================================
+       2. HTML5 Canvas 파티클 & 시너지 빔 VFX 엔진
+       ========================================================================== */
+    const VFX = {
+      canvas: null,
+      ctx: null,
+      particles: [],
+      beams: [],
+      init() {
+        this.canvas = document.getElementById('vfx-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        requestAnimationFrame(() => this.loop());
+      },
+      resize() {
+        if (!this.canvas) return;
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      },
+      getCellCenter(idx) {
+        const el = document.getElementById(`cell-${idx}`);
+        if (!el) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        const rect = el.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      },
+      spawnParticles(idx, color, count = 24, speed = 5.5) {
+        const { x, y } = this.getCellCenter(idx);
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const vel = (0.4 + Math.random() * 0.8) * speed;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * vel,
+            vy: Math.sin(angle) * vel - 1.2,
+            size: 2.5 + Math.random() * 3.5,
+            color,
+            alpha: 1,
+            decay: 0.018 + Math.random() * 0.015
+          });
+        }
+      },
+      spawnBeam(fromIdx, toIdx, color = '#34d399') {
+        const p1 = this.getCellCenter(fromIdx);
+        const p2 = this.getCellCenter(toIdx);
+        this.beams.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, color, alpha: 1 });
+      },
+      popup(idx, text, color = '#fbbf24') {
+        const { x, y } = this.getCellCenter(idx);
+        const div = document.createElement('div');
+        div.className = 'floating-popup font-mono-num font-extrabold text-sm sm:text-base';
+        div.style.left = `${x}px`;
+        div.style.top = `${y - 10}px`;
+        div.style.color = color;
+        div.textContent = text;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 950);
+      },
+      loop() {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        for (let i = this.beams.length - 1; i >= 0; i--) {
+          const b = this.beams[i];
+          ctx.save();
+          ctx.globalAlpha = b.alpha;
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = 4;
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = b.color;
+          ctx.beginPath();
+          ctx.moveTo(b.x1, b.y1);
+          ctx.lineTo(b.x2, b.y2);
+          ctx.stroke();
+          ctx.restore();
+          b.alpha -= 0.036;
+          if (b.alpha <= 0) this.beams.splice(i, 1);
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.14;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            this.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        requestAnimationFrame(() => this.loop());
+      }
+    };
+
+    /* ==========================================================================
+       3. 10라운드 캠페인 설정 & 보스 데이터
+       ========================================================================== */
+    const ROUND_CONFIG = {
+      1:  { target: 110,   spins: 5, boss: null },
+      2:  { target: 260,   spins: 5, boss: null },
+      3:  {
+        target: 580, spins: 5,
+        boss: {
+          id: 'iron_warden', icon: '🛡️', name: 'BOSS 1 // 철의 감시자',
+          desc: '1열(맨 왼쪽 열)이 봉인되어 점수가 무효화되며, 덱에 [녹슨 고철] 2장이 강제 투입됩니다!'
+        }
+      },
+      4:  { target: 1150,  spins: 5, boss: null },
+      5:  { target: 2200,  spins: 5, boss: null },
+      6:  {
+        target: 4000, spins: 4,
+        boss: {
+          id: 'time_warper', icon: '⏳', name: 'BOSS 2 // 시간의 왜곡자',
+          desc: '이번 라운드 스핀 횟수가 4회로 감소하고, 매 스핀 -15점을 깎는 [저주받은 모래시계] 2장이 투입됩니다!'
+        }
+      },
+      7:  { target: 6800,  spins: 5, boss: null },
+      8:  { target: 11500, spins: 5, boss: null },
+      9:  {
+        target: 18500, spins: 5,
+        boss: {
+          id: 'abyss_collector', icon: '👁️', name: 'BOSS 3 // 심연의 수집가',
+          desc: '기본 배수가 ×0.5로 시작합니다! 증폭기, 용광로, 공명 코어 등 배수 수단을 총동원하세요.'
+        }
+      },
+      10: {
+        target: 28000, spins: 5,
+        boss: {
+          id: 'architect', icon: '👑', name: 'FINAL BOSS // 아키텍트',
+          desc: '최종 관문! 매 스핀마다 보드 빈 칸 1곳에 [녹슨 고철]을 소환합니다. 연금술·성수·폭탄으로 역이용하세요!'
+        }
+      }
+    };
+
+    /* ==========================================================================
+       4. 마스터 심볼 데이터 (20종, 5대 아키타입)
+       ========================================================================== */
+    const SYMBOLS = {
+      // [광물 / 제련]
+      coin: {
+        id: 'coin', name: '동전', icon: '🪙', tag: '재화', baseScore: 3, rarity: 'common', rarityLabel: '일반',
+        desc: '기본 +3점. 연금술사의 변환 재료이거나 덱 압축 1순위 기물입니다.'
+      },
+      ore: {
+        id: 'ore', name: '철광석', icon: '🪨', tag: '광물', baseScore: 8, rarity: 'common', rarityLabel: '일반',
+        desc: '광부 또는 용광로와 인접 시 소모되어 막대한 점수와 배수를 제공합니다.'
+      },
+      diamond: {
+        id: 'diamond', name: '다이아몬드', icon: '💎', tag: '광물', baseScore: 25, rarity: 'rare', rarityLabel: '희귀',
+        desc: '고순도 광물. 광부 채굴 시 +65점, 용광로 제련 시 영구 배수 +0.5를 부여합니다.'
+      },
+      miner: {
+        id: 'miner', name: '광부', icon: '⛏️', tag: '광물', baseScore: 5, rarity: 'rare', rarityLabel: '희귀',
+        desc: '상하좌우 인접한 [광물]을 모두 채굴(덱에서 영구 제거)하고 +30/+65 보너스 점수를 얻습니다.'
+      },
+      furnace: {
+        id: 'furnace', name: '용광로', icon: '🔥', tag: '광물', baseScore: 10, rarity: 'legendary', rarityLabel: '전설',
+        desc: '인접한 [광물]을 녹여 소멸시키고, 개당 영구 배수 +0.3(다이아몬드는 +0.5)을 흡수합니다!'
+      },
+      blacksmith: {
+        id: 'blacksmith', name: '대장장이', icon: '🔨', tag: '광물', baseScore: 8, rarity: 'rare', rarityLabel: '희귀',
+        desc: '상하좌우 인접한 [광물] 및 [기계] 심볼의 기본 점수를 영구적으로 +5 강화합니다.'
+      },
+
+      // [자연 / 성장]
+      seed: {
+        id: 'seed', name: '씨앗', icon: '🌱', tag: '자연', baseScore: 2, rarity: 'common', rarityLabel: '일반',
+        desc: '보드에 3번 등장하면 영구적으로 [황금나무(🌳)]로 진화합니다.'
+      },
+      water_drop: {
+        id: 'water_drop', name: '물방울', icon: '💧', tag: '자연', baseScore: 4, rarity: 'common', rarityLabel: '일반',
+        desc: '상하좌우 인접한 [씨앗]의 성장을 +2 가속하고 +12 추가 점수를 부여합니다.'
+      },
+      golden_tree: {
+        id: 'golden_tree', name: '황금나무', icon: '🌳', tag: '자연', baseScore: 35, rarity: 'legendary', rarityLabel: '전설',
+        desc: '진화된 세계수. 기본 +35점 및 현재 스핀 배수 +0.25를 부여합니다.'
+      },
+      hive: {
+        id: 'hive', name: '벌집', icon: '🐝', tag: '자연', baseScore: 6, rarity: 'rare', rarityLabel: '희귀',
+        desc: '상하좌우 인접한 [자연] 심볼 1개당 +14 보너스 점수를 연쇄 획득합니다.'
+      },
+
+      // [연금 / 정화]
+      alchemist: {
+        id: 'alchemist', name: '연금술사', icon: '⚗️', tag: '연금', baseScore: 8, rarity: 'legendary', rarityLabel: '전설',
+        desc: '상하좌우 인접한 [동전] 또는 [저주] 기물을 영구적으로 [황금괴(🥇)]로 변환합니다!'
+      },
+      holy_water: {
+        id: 'holy_water', name: '성수', icon: '🧪', tag: '연금', baseScore: 6, rarity: 'rare', rarityLabel: '희귀',
+        desc: '상하좌우 인접한 [저주] 기물을 영구 소멸시키고, 자신의 기본 점수가 영구적으로 +20 증가합니다!'
+      },
+      gold_ingot: {
+        id: 'gold_ingot', name: '황금괴', icon: '🥇', tag: '연금', baseScore: 24, rarity: 'rare', rarityLabel: '희귀',
+        desc: '연금술로 정제된 순금. 매 스핀 안정적으로 +24점과 코인 +1을 제공합니다.'
+      },
+
+      // [기계 / 공명]
+      amplifier: {
+        id: 'amplifier', name: '증폭기', icon: '⚡', tag: '기계', baseScore: 0, rarity: 'legendary', rarityLabel: '전설',
+        desc: '발동 시 현재까지 누적된 [기본 점수]를 ×1.5배로 증폭합니다! 뒤쪽 칸일수록 강력합니다.'
+      },
+      gear: {
+        id: 'gear', name: '기어', icon: '⚙️', tag: '기계', baseScore: 5, rarity: 'rare', rarityLabel: '희귀',
+        desc: '바로 왼쪽 칸 심볼의 기본 점수와 특수 효과를 복사하여 한 번 더 발동시킵니다!'
+      },
+      time_bomb: {
+        id: 'time_bomb', name: '시한폭탄', icon: '💣', tag: '기계', baseScore: 15, rarity: 'rare', rarityLabel: '희귀',
+        desc: '2회 스핀 후 대폭발! 상하좌우 기물(저주 포함)을 모두 영구 파괴하고 파괴당 +40점을 얻습니다.'
+      },
+      gambler_die: {
+        id: 'gambler_die', name: '도박사의 주사위', icon: '🎲', tag: '기계', baseScore: 10, rarity: 'rare', rarityLabel: '희귀',
+        desc: '발동 시 현재 누적 기본 점수에 무작위 배율(×0.6 ~ ×3.2)을 곱합니다!'
+      },
+      resonance_core: {
+        id: 'resonance_core', name: '공명 코어', icon: '🔮', tag: '기계', baseScore: 12, rarity: 'legendary', rarityLabel: '전설',
+        desc: '현재 보드에 존재하는 [서로 다른 아키타입 태그] 종류당 스핀 배수 +0.35를 부여합니다!'
+      },
+
+      // [저주 / 방해 기물]
+      rusty_scrap: {
+        id: 'rusty_scrap', name: '녹슨 고철', icon: '🔩', tag: '저주', baseScore: 0, rarity: 'curse', rarityLabel: '저주',
+        desc: '아무 점수도 주지 않고 슬롯 칸을 차지합니다. 성수, 연금술사, 시한폭탄으로 제거할 수 있습니다.'
+      },
+      cursed_hourglass: {
+        id: 'cursed_hourglass', name: '저주받은 모래시계', icon: '⌛', tag: '저주', baseScore: -15, rarity: 'curse', rarityLabel: '저주',
+        desc: '발동할 때마다 기본 점수를 -15 깎습니다! 성수·연금술·폭탄·정화 스킬로 빠르게 제거하세요.'
+      }
+    };
+
+    /* ==========================================================================
+       5. 패시브 유물 데이터 (12종)
+       ========================================================================== */
+    const RELICS = {
+      golden_pickaxe: {
+        id: 'golden_pickaxe', name: '황금 곡괭이', icon: '⛏️', cost: 8,
+        desc: '[광물] 태그 심볼 발동 시 기본 점수 +10, 스핀 기본 배수 +0.3을 부여합니다.'
+      },
+      empty_aesthetics: {
+        id: 'empty_aesthetics', name: '빈 공간의 미학', icon: '🌌', cost: 9,
+        desc: '덱 압축으로 인해 보드에 생긴 [빈 칸] 1개당 최종 배수가 +0.3 증가합니다.'
+      },
+      overclock_core: {
+        id: 'overclock_core', name: '오버클럭 코어', icon: '🔋', cost: 11,
+        desc: '[기계] 태그 심볼이 발동할 때마다 배수가 ×1.25 추가 증폭됩니다.'
+      },
+      nature_blessing: {
+        id: 'nature_blessing', name: '대자연의 축복', icon: '🌿', cost: 9,
+        desc: '모든 [자연] 태그 심볼(씨앗, 물방울, 황금나무, 벌집)의 획득 점수가 2배가 됩니다.'
+      },
+      tactical_battery: {
+        id: 'tactical_battery', name: '전술 보조 배터리', icon: '⚡', cost: 9,
+        desc: '매 라운드 시작 시 최대 전술 TP +1 및 코인 +2를 추가로 지급합니다.'
+      },
+      philosopher_stone: {
+        id: 'philosopher_stone', name: '현자의 돌', icon: '🧿', cost: 12,
+        desc: '[연금] 태그 심볼 발동 시 스핀 배수 +0.4를 부여하고 코인 +1을 생성합니다.'
+      },
+      purifying_flame: {
+        id: 'purifying_flame', name: '정화의 불꽃', icon: '🕯️', cost: 8,
+        desc: '보드나 덱에서 기물이 파괴/소각될 때마다 스핀 배수가 +0.35 상승합니다.'
+      },
+      golden_dice_relic: {
+        id: 'golden_dice_relic', name: '황금 주사위', icon: '🎲', cost: 10,
+        desc: '매 스핀 기본 배수 +0.6을 부여하고, 도박사의 주사위 최소 배율이 ×1.2로 보정됩니다.'
+      },
+      master_blueprint: {
+        id: 'master_blueprint', name: '장인의 설계도', icon: '📜', cost: 10,
+        desc: '모든 5열(가장 오른쪽 열)에 배치된 심볼이 2번 연속 발동합니다!'
+      },
+      magnet_coil: {
+        id: 'magnet_coil', name: '전자기 코일', icon: '🧲', cost: 8,
+        desc: '상점 리롤 비용이 1코인으로 할인되며, 매 라운드 시작 시 코인 +3을 얻습니다.'
+      },
+      chaos_crown: {
+        id: 'chaos_crown', name: '혼돈의 왕관', icon: '👑', cost: 13,
+        desc: '스핀 시작 시 기본 배수 ×1.5배를 곱하지만, 매 라운드 시작 시 덱에 [녹슨 고철] 1장이 추가됩니다.'
+      },
+      prism_lens: {
+        id: 'prism_lens', name: '프리즘 렌즈', icon: '🌈', cost: 11,
+        desc: '보드에 3종류 이상의 아키타입이 동시에 존재하면 최종 배수가 ×1.4배 증폭됩니다.'
+      }
+    };
+
+    /* ==========================================================================
+       6. 게임 상태 및 핵심 유틸리티
+       ========================================================================== */
+    let state = {};
+    let nextUid = 1;
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    function makeInstance(symbolId) {
+      return {
+        uid: nextUid++,
+        id: symbolId,
+        growth: 0,
+        bonusScore: 0,
+        permMult: 0
+      };
+    }
+
+    function getNeighbors(idx) {
+      const r = Math.floor(idx / 5);
+      const c = idx % 5;
+      const list = [];
+      if (r > 0) list.push(idx - 5);
+      if (r < 2) list.push(idx + 5);
+      if (c > 0) list.push(idx - 1);
+      if (c < 4) list.push(idx + 1);
+      return list;
+    }
+
+    function hasRelic(id) {
+      return state.relics.includes(id);
+    }
+
+    function getMaxTP() {
+      return state.baseMaxTP + (hasRelic('tactical_battery') ? 1 : 0);
+    }
+
+    function logMsg(html, style = 'normal') {
+      const box = document.getElementById('synergy-log');
+      const div = document.createElement('div');
+      const styles = {
+        normal: 'text-slate-300',
+        synergy: 'text-emerald-300 bg-emerald-950/50 px-2.5 py-1 rounded-lg border-l-2 border-emerald-400',
+        mult: 'text-purple-300 bg-purple-950/50 px-2.5 py-1 rounded-lg border-l-2 border-purple-400',
+        boom: 'text-rose-300 bg-rose-950/50 px-2.5 py-1 rounded-lg border-l-2 border-rose-500',
+        header: 'text-amber-300 font-extrabold pt-1.5'
+      };
+      div.className = styles[style] || styles.normal;
+      div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById('synergy-log').innerHTML = '';
+    }
+
+    function animateNumber(el, start, end, duration = 350) {
+      const startTime = performance.now();
+      function frame(now) {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const val = Math.round(start + (end - start) * eased);
+        el.textContent = val.toLocaleString();
+        if (progress < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    /* ==========================================================================
+       7. 초기화 및 UI 렌더링
+       ========================================================================== */
+    function initGame() {
+      closeModal('modal-result');
+      closeModal('modal-shop');
+      nextUid = 1;
+
+      const starterDeckIds = [
+        'coin', 'coin', 'coin', 'coin',
+        'ore', 'ore', 'ore',
+        'miner', 'miner',
+        'seed', 'seed', 'water_drop',
+        'alchemist',
+        'amplifier',
+        'gear',
+        'time_bomb'
+      ];
+
+      state = {
+        round: 1,
+        maxRounds: 10,
+        targetScore: ROUND_CONFIG[1].target,
+        currentScore: 0,
+        spinsLeft: ROUND_CONFIG[1].spins,
+        coins: 12,
+        baseMaxTP: 3,
+        tp: 3,
+        tpUpgradeCost: 7,
+        removeCost: 3,
+        deck: starterDeckIds.map(id => makeInstance(id)),
+        board: Array(15).fill(null),
+        lockedCols: [false, false, false, false, false],
+        bossSealedCols: [false, false, false, false, false],
+        activeBoss: null,
+        relics: [],
+        busy: false,
+        skillMode: null, // 'lock' | 'swap' | 'overdrive' | 'purge'
+        swapFirstIdx: null,
+        stats: {
+          bestSpin: 0,
+          synergies: 0
+        },
+        shopSymbols: [],
+        shopRelics: [],
+        shopPicked: false,
+        tpUpgradedThisShop: false
+      };
+
+      clearLog();
+      logMsg('🎰 <b>ROUND 1 / 10</b> 시작! 3·6·9·10라운드의 보스 블라인드에 대비해 빌드를 구축하세요.', 'header');
+      buildEmptyGrid();
+      updatePayoutBoard(0, 1.0, 0);
+      refreshHUD();
+    }
+
+    function buildEmptyGrid() {
+      const grid = document.getElementById('slot-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 15; i++) {
+        const cell = document.createElement('div');
+        cell.id = `cell-${i}`;
+        cell.onclick = () => onCellClick(i);
+        cell.className = 'slot-cell relative rounded-xl h-20 sm:h-24 md:h-28 flex flex-col items-center justify-center p-1';
+        cell.innerHTML = `<div class="cell-inner flex flex-col items-center justify-center w-full h-full text-slate-700 text-xs font-mono-num">READY</div>`;
+        grid.appendChild(cell);
+      }
+      updateCellModifiers();
+    }
+
+    function updateCellModifiers() {
+      for (let i = 0; i < 15; i++) {
+        const col = i % 5;
+        const cell = document.getElementById(`cell-${i}`);
+        if (!cell) continue;
+        cell.classList.toggle('cell-locked', state.lockedCols[col]);
+        cell.classList.toggle('cell-boss-sealed', state.bossSealedCols[col]);
+
+        const canTarget = state.skillMode !== null && (
+          state.skillMode === 'lock' ||
+          (state.board[i] !== null && ['swap', 'overdrive', 'purge'].includes(state.skillMode))
+        );
+        cell.classList.toggle('cell-targetable', canTarget);
+        cell.classList.toggle('cell-selected', state.swapFirstIdx === i);
+      }
+    }
+
+    function calcSymbolDisplayScore(inst) {
+      const meta = SYMBOLS[inst.id];
+      let pts = meta.baseScore + (inst.bonusScore || 0);
+      if (meta.tag === '광물' && hasRelic('golden_pickaxe')) pts += 10;
+      if (meta.tag === '자연' && hasRelic('nature_blessing')) pts *= 2;
+      return pts;
+    }
+
+    function renderCell(idx, isSpinningFake = false) {
+      const cell = document.getElementById(`cell-${idx}`);
+      if (!cell) return;
+      const col = idx % 5;
+
+      if (isSpinningFake) {
+        const allIcons = Object.values(SYMBOLS).filter(s => s.tag !== '저주').map(s => s.icon);
+        const randIcon = allIcons[Math.floor(Math.random() * allIcons.length)];
+        cell.innerHTML = `
+          <div class="cell-inner flex flex-col items-center justify-center w-full h-full opacity-80">
+            <div class="text-3xl sm:text-4xl">${randIcon}</div>
+          </div>
+        `;
+        return;
+      }
+
+      const inst = state.board[idx];
+      const lockBadge = state.lockedCols[col]
+        ? `<span class="absolute bottom-1 left-1 text-[9px] font-black bg-sky-500 text-slate-950 px-1 rounded z-10">🔒LOCK</span>`
+        : state.bossSealedCols[col]
+        ? `<span class="absolute bottom-1 left-1 text-[9px] font-black bg-rose-600 text-white px-1 rounded z-10">🚫봉인</span>`
+        : '';
+
+      if (!inst) {
+        cell.innerHTML = `${lockBadge}<div class="cell-inner flex flex-col items-center justify-center w-full h-full text-slate-700/80 text-[11px] font-mono-num">EMPTY</div>`;
+        return;
+      }
+
+      const meta = SYMBOLS[inst.id];
+      const pts = calcSymbolDisplayScore(inst);
+
+      let leftBadge = '';
+      if (inst.id === 'seed') {
+        leftBadge = `<span class="absolute top-1 left-1.5 text-[10px] font-mono-num font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 px-1 rounded">${inst.growth}/3</span>`;
+      } else if (inst.id === 'time_bomb') {
+        leftBadge = `<span class="absolute top-1 left-1.5 text-[10px] font-mono-num font-bold bg-rose-950/90 text-rose-300 border border-rose-500/40 px-1 rounded">⏳${2 - inst.growth}</span>`;
+      } else if (inst.permMult > 0) {
+        leftBadge = `<span class="absolute top-1 left-1.5 text-[10px] font-mono-num font-bold bg-purple-950/90 text-purple-300 border border-purple-500/40 px-1 rounded">+${inst.permMult.toFixed(1)}x</span>`;
+      }
+
+      const tagStyles = {
+        '광물': 'text-sky-300',
+        '자연': 'text-emerald-300',
+        '연금': 'text-amber-300',
+        '기계': 'text-purple-300',
+        '재화': 'text-yellow-300',
+        '저주': 'text-rose-400'
+      };
+
+      let scoreBadge = '';
+      if (meta.id === 'amplifier') {
+        scoreBadge = `<span class="absolute top-1 right-1.5 text-[10px] font-mono-num font-extrabold text-purple-300 bg-purple-950/90 border border-purple-500/40 px-1.5 rounded">×1.5</span>`;
+      } else if (meta.id === 'gambler_die') {
+        scoreBadge = `<span class="absolute top-1 right-1.5 text-[10px] font-mono-num font-extrabold text-amber-300 bg-amber-950/90 border border-amber-500/40 px-1.5 rounded">×?</span>`;
+      } else {
+        const sign = pts >= 0 ? `+${pts}` : `${pts}`;
+        const colorCls = pts < 0 ? 'text-rose-300 bg-rose-950/90 border border-rose-500/40' : 'text-slate-200 bg-slate-900/90';
+        scoreBadge = `<span class="absolute top-1 right-1.5 text-[10px] font-mono-num font-extrabold ${colorCls} px-1.5 rounded">${sign}</span>`;
+      }
+
+      cell.innerHTML = `
+        ${leftBadge}
+        ${scoreBadge}
+        ${lockBadge}
+        <div class="cell-inner flex flex-col items-center justify-center w-full h-full pt-1">
+          <div class="text-2xl sm:text-3xl md:text-4xl leading-none mb-1 drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]">${meta.icon}</div>
+          <div class="text-[11px] sm:text-xs font-extrabold text-slate-100 truncate max-w-full">${meta.name}</div>
+          <div class="text-[9px] sm:text-[10px] font-bold ${tagStyles[meta.tag] || 'text-slate-400'}">${meta.tag}</div>
+        </div>
+      `;
+    }
+
+    function updatePayoutBoard(chips, mult, total = null) {
+      document.getElementById('calc-chips').textContent = Math.round(chips).toLocaleString();
+      document.getElementById('calc-mult').textContent = mult.toFixed(2).replace(/\.00$/, '.0');
+      const finalVal = total !== null ? total : Math.round(chips * mult);
+      document.getElementById('calc-total').textContent = finalVal.toLocaleString();
+    }
+
+    function refreshHUD() {
+      const maxTP = getMaxTP();
+      document.getElementById('hud-round').textContent = `${state.round}/${state.maxRounds}`;
+      document.getElementById('hud-target').textContent = state.targetScore.toLocaleString();
+      document.getElementById('hud-spins').textContent = state.spinsLeft;
+      document.getElementById('hud-tp').textContent = state.tp;
+      document.getElementById('hud-max-tp').textContent = maxTP;
+      document.getElementById('hud-coins').textContent = state.coins;
+      document.getElementById('hud-deck-count').textContent = state.deck.length;
+
+      // 보스 라운드 배지 및 배너 표시
+      const roundBox = document.getElementById('round-badge-box');
+      const bossBanner = document.getElementById('boss-banner');
+      if (state.activeBoss) {
+        roundBox.className = 'bg-gradient-to-b from-rose-500 to-red-800 text-white px-3.5 py-1.5 rounded-xl shadow-lg border border-rose-300/60 text-center';
+        document.getElementById('hud-round-label').textContent = 'BOSS';
+        bossBanner.classList.remove('hidden');
+        document.getElementById('boss-icon').textContent = state.activeBoss.icon;
+        document.getElementById('boss-name').textContent = state.activeBoss.name;
+        document.getElementById('boss-desc').textContent = state.activeBoss.desc;
+      } else {
+        roundBox.className = 'bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 px-3.5 py-1.5 rounded-xl shadow-lg border border-amber-200/60 text-center';
+        document.getElementById('hud-round-label').textContent = 'ROUND';
+        bossBanner.classList.add('hidden');
+      }
+
+      const pct = Math.min(100, Math.floor((state.currentScore / state.targetScore) * 100));
+      document.getElementById('hud-pct').textContent = `${pct}%`;
+      document.getElementById('hud-bar').style.width = `${pct}%`;
+
+      // 유물 렌더링
+      const relicBox = document.getElementById('hud-relics');
+      if (state.relics.length === 0) {
+        relicBox.innerHTML = `<span class="text-xs text-slate-500">아직 장착된 유물이 없습니다 (라운드 클리어 시 상점에서 구매)</span>`;
+      } else {
+        relicBox.innerHTML = state.relics.map(rid => {
+          const r = RELICS[rid];
+          return `
+            <div class="group relative bg-slate-900 border border-amber-500/40 px-2.5 py-1 rounded-xl flex items-center gap-1.5 cursor-help shadow">
+              <span class="text-sm">${r.icon}</span>
+              <span class="text-xs font-extrabold text-amber-200">${r.name}</span>
+              <div class="hidden group-hover:block absolute left-0 top-full mt-2 w-60 p-3 bg-slate-950 border border-amber-400/60 rounded-xl shadow-2xl text-xs text-slate-200 z-50">
+                <div class="font-extrabold text-amber-300 mb-1">${r.icon} ${r.name}</div>
+                <div class="text-slate-300 leading-relaxed">${r.desc}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const spinBtn = document.getElementById('btn-spin');
+      spinBtn.disabled = state.busy || state.spinsLeft <= 0 || state.skillMode !== null;
+
+      // 스킬 버튼 활성화 여부
+      const hasBoard = state.board.some(x => x !== null);
+      document.getElementById('skill-lock').disabled = state.busy || state.tp < 1;
+      document.getElementById('skill-swap').disabled = state.busy || state.tp < 1 || !hasBoard;
+      document.getElementById('skill-overdrive').disabled = state.busy || state.tp < 2 || !hasBoard;
+      document.getElementById('skill-purge').disabled = state.busy || state.tp < 1 || !hasBoard;
+
+      updateCellModifiers();
+    }
+
+    /* ==========================================================================
+       8. 전술 액티브 스킬 시스템 (TP 소모)
+       ========================================================================== */
+    function startSkillMode(mode) {
+      if (state.busy) return;
+      if (state.skillMode === mode) {
+        cancelSkillMode();
+        return;
+      }
+      state.skillMode = mode;
+      state.swapFirstIdx = null;
+
+      const prompts = {
+        lock: '🔒 [릴 고정] 잠금/해제할 열(1~5열)의 아무 칸이나 클릭하세요. (소모: ⚡1)',
+        swap: '🔄 [위치 교환] 자리를 바꿀 첫 번째 심볼을 클릭하세요. (소모: ⚡1)',
+        overdrive: '⚡ [즉시 재발동] 효과를 즉시 다시 발동할 심볼을 클릭하세요. (소모: ⚡2)',
+        purge: '🧹 [정화 소각] 덱에서 영구 소각할 기물(저주/동전 등)을 클릭하세요. (소모: ⚡1)'
+      };
+      document.getElementById('skill-prompt-text').textContent = prompts[mode];
+      document.getElementById('skill-prompt').classList.remove('hidden');
+      refreshHUD();
+    }
+
+    function cancelSkillMode() {
+      state.skillMode = null;
+      state.swapFirstIdx = null;
+      document.getElementById('skill-prompt').classList.add('hidden');
+      refreshHUD();
+    }
+
+    async function onCellClick(idx) {
+      if (state.busy || !state.skillMode) return;
+      SoundFX.init();
+      const col = idx % 5;
+
+      // 1) 릴 고정 (Lock)
+      if (state.skillMode === 'lock') {
+        if (state.lockedCols[col]) {
+          state.lockedCols[col] = false;
+          logMsg(`🔓 <b>${col + 1}열</b> 릴 고정을 해제했습니다.`, 'normal');
+        } else {
+          if (state.tp < 1) return;
+          state.tp -= 1;
+          state.lockedCols[col] = true;
+          SoundFX.synergy();
+          VFX.spawnParticles(idx, '#38bdf8', 20, 4.5);
+          logMsg(`🔒 <b>${col + 1}열</b>을 잠갔습니다! 다음 스핀에도 유지됩니다.`, 'synergy');
+        }
+        for (let r = 0; r < 3; r++) renderCell(r * 5 + col);
+        cancelSkillMode();
+        return;
+      }
+
+      // 2) 위치 교환 (Swap)
+      if (state.skillMode === 'swap') {
+        if (!state.board[idx]) return;
+        if (state.swapFirstIdx === null) {
+          state.swapFirstIdx = idx;
+          document.getElementById('skill-prompt-text').textContent = '🔄 [위치 교환] 맞바꿀 두 번째 칸을 클릭하세요.';
+          updateCellModifiers();
+          return;
+        }
+        if (state.swapFirstIdx === idx) {
+          state.swapFirstIdx = null;
+          updateCellModifiers();
+          return;
+        }
+        if (state.tp < 1) return;
+        state.tp -= 1;
+        const idxA = state.swapFirstIdx;
+        const idxB = idx;
+        const temp = state.board[idxA];
+        state.board[idxA] = state.board[idxB];
+        state.board[idxB] = temp;
+
+        VFX.spawnBeam(idxA, idxB, '#fbbf24');
+        VFX.spawnParticles(idxA, '#fbbf24', 16, 4);
+        VFX.spawnParticles(idxB, '#fbbf24', 16, 4);
+        SoundFX.synergy();
+
+        renderCell(idxA);
+        renderCell(idxB);
+        logMsg(`🔄 전술 스킬: <b>${idxA + 1}번 칸</b>과 <b>${idxB + 1}번 칸</b>의 위치를 교환했습니다!`, 'synergy');
+        cancelSkillMode();
+        return;
+      }
+
+      // 3) 정화 소각 (Purge)
+      if (state.skillMode === 'purge') {
+        const inst = state.board[idx];
+        if (!inst || state.tp < 1) return;
+        state.tp -= 1;
+        const name = SYMBOLS[inst.id].name;
+        state.deck = state.deck.filter(s => s.uid !== inst.uid);
+        state.board[idx] = null;
+
+        VFX.spawnParticles(idx, '#f43f5e', 30, 6);
+        VFX.popup(idx, 'PURGED! 🔥', '#f43f5e');
+        SoundFX.explosion();
+        renderCell(idx);
+        logMsg(`🧹 정화 소각: <b>${name}</b> 기물을 보드와 덱에서 영구 소멸시켰습니다!`, 'boom');
+        cancelSkillMode();
+        return;
+      }
+
+      // 4) 즉시 재발동 (Overdrive)
+      if (state.skillMode === 'overdrive') {
+        const inst = state.board[idx];
+        if (!inst || state.tp < 2) return;
+        state.tp -= 2;
+        cancelSkillMode();
+
+        state.busy = true;
+        refreshHUD();
+        logMsg(`⚡ <b>[오버드라이브]</b> ${SYMBOLS[inst.id].icon} <b>${SYMBOLS[inst.id].name}</b> 즉시 재발동!`, 'mult');
+
+        const result = { chips: 0, mult: 1.0, permRemoveUids: new Set(), clearedIndices: new Set() };
+        await triggerSingleCell(idx, result, 1);
+
+        if (result.permRemoveUids.size > 0) {
+          state.deck = state.deck.filter(s => !result.permRemoveUids.has(s.uid));
+        }
+
+        const bonusScore = Math.max(0, Math.round(result.chips * result.mult));
+        updatePayoutBoard(result.chips, result.mult, bonusScore);
+        if (bonusScore > 0) {
+          const prev = state.currentScore;
+          state.currentScore += bonusScore;
+          animateNumber(document.getElementById('hud-score'), prev, state.currentScore, 350);
+          logMsg(`⚡ 오버드라이브 추가 정산: <b>+${bonusScore.toLocaleString()}점</b> 획득!`, 'header');
+        }
+
+        state.busy = false;
+        refreshHUD();
+        await checkRoundProgressAfterAction();
+      }
+    }
+
+    /* ==========================================================================
+       9. 스핀 물리 연출 & 20종 심볼 연쇄 정산 엔진
+       ========================================================================== */
+    function drawBoardWithLocks() {
+      // 잠긴 열의 심볼 UID 보존
+      const lockedUids = new Set();
+      const nextBoard = Array(15).fill(null);
+
+      for (let col = 0; col < 5; col++) {
+        if (state.lockedCols[col]) {
+          for (let row = 0; row < 3; row++) {
+            const idx = row * 5 + col;
+            nextBoard[idx] = state.board[idx];
+            if (state.board[idx]) lockedUids.add(state.board[idx].uid);
+          }
+        }
+      }
+
+      const availableDeck = state.deck.filter(s => !lockedUids.has(s.uid)).sort(() => Math.random() - 0.5);
+      const openSlots = [];
+      for (let col = 0; col < 5; col++) {
+        if (!state.lockedCols[col]) {
+          for (let row = 0; row < 3; row++) openSlots.push(row * 5 + col);
+        }
+      }
+
+      const shuffledSlots = openSlots.sort(() => Math.random() - 0.5);
+      const take = Math.min(availableDeck.length, shuffledSlots.length);
+      for (let i = 0; i < take; i++) {
+        nextBoard[shuffledSlots[i]] = availableDeck[i];
+      }
+      return nextBoard;
+    }
+
+    async function handleSpin() {
+      if (state.busy || state.spinsLeft <= 0 || state.skillMode !== null) return;
+
+      SoundFX.init();
+      state.busy = true;
+      state.spinsLeft--;
+      refreshHUD();
+
+      const lever = document.getElementById('lever-arm');
+      const spinBtn = document.getElementById('btn-spin');
+      if (lever) lever.classList.add('lever-pulled');
+      spinBtn.classList.add('pressed');
+      setTimeout(() => {
+        if (lever) lever.classList.remove('lever-pulled');
+        spinBtn.classList.remove('pressed');
+      }, 280);
+
+      logMsg(`--- <b>[SPIN 가동]</b> (남은 스핀: ${state.spinsLeft}) ---`, 'header');
+
+      // 잠기지 않은 열만 회전
+      const spinningCols = state.lockedCols.map(locked => !locked);
+      for (let col = 0; col < 5; col++) {
+        if (!spinningCols[col]) continue;
+        for (let row = 0; row < 3; row++) {
+          document.getElementById(`cell-${row * 5 + col}`).classList.add('reel-spinning');
+        }
+      }
+
+      const cycleTimer = setInterval(() => {
+        let anySpinning = false;
+        for (let col = 0; col < 5; col++) {
+          if (!spinningCols[col]) continue;
+          anySpinning = true;
+          for (let row = 0; row < 3; row++) renderCell(row * 5 + col, true);
+        }
+        if (anySpinning) SoundFX.tick();
+      }, 75);
+
+      state.board = drawBoardWithLocks();
+
+      // 10라운드 최종 보스 [아키텍트] 기믹: 빈 칸에 녹슨 고철 1장 소환
+      if (state.activeBoss && state.activeBoss.id === 'architect') {
+        const emptyIndices = [];
+        for (let i = 0; i < 15; i++) {
+          if (!state.board[i] && !state.lockedCols[i % 5]) emptyIndices.push(i);
+        }
+        if (emptyIndices.length > 0) {
+          const spawnIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+          const scrap = makeInstance('rusty_scrap');
+          state.deck.push(scrap);
+          state.board[spawnIdx] = scrap;
+          logMsg(`👑 <b>아키텍트 개입:</b> 빈 칸에 [녹슨 고철]을 투하했습니다!`, 'boom');
+        }
+      }
+
+      // 1열~5열 순차 착지
+      await sleep(220);
+      for (let col = 0; col < 5; col++) {
+        if (!spinningCols[col]) continue;
+        await sleep(130);
+        spinningCols[col] = false;
+        SoundFX.reelStop(col);
+        for (let row = 0; row < 3; row++) {
+          const idx = row * 5 + col;
+          const cell = document.getElementById(`cell-${idx}`);
+          cell.classList.remove('reel-spinning');
+          renderCell(idx, false);
+          cell.classList.remove('reel-landed');
+          void cell.offsetWidth;
+          cell.classList.add('reel-landed');
+        }
+      }
+      clearInterval(cycleTimer);
+
+      // 스핀 완료 후 릴 고정 해제
+      state.lockedCols = [false, false, false, false, false];
+      updateCellModifiers();
+      for (let i = 0; i < 15; i++) renderCell(i, false);
+
+      await sleep(160);
+      await resolveFullBoard();
+
+      state.busy = false;
+      refreshHUD();
+      await checkRoundProgressAfterAction();
+    }
+
+    async function checkRoundProgressAfterAction() {
+      if (state.currentScore >= state.targetScore) {
+        await sleep(450);
+        SoundFX.victory();
+        if (state.round >= state.maxRounds) {
+          openResultModal(true);
+        } else {
+          const clearBonus = 5 + Math.floor(state.round * 1.5) + (hasRelic('magnet_coil') ? 3 : 0);
+          state.coins += clearBonus;
+          SoundFX.coin();
+          logMsg(`🏆 <b>ROUND ${state.round} 클리어!</b> 보상 코인 💰 +${clearBonus} 획득!`, 'header');
+          refreshHUD();
+          openShopModal();
+        }
+      } else if (state.spinsLeft <= 0) {
+        await sleep(500);
+        openResultModal(false);
+      }
+    }
+
+    // 개별 셀 발동 로직 (기어 복사 및 오버드라이브 재사용)
+    async function triggerSingleCell(idx, ctx, stepNum, overrideMetaId = null) {
+      const inst = state.board[idx];
+      if (!inst || ctx.clearedIndices.has(idx)) return;
+
+      const col = idx % 5;
+      // 3라운드 보스 [철의 감시자]: 1열(col === 0) 무효화
+      if (state.bossSealedCols[col]) {
+        VFX.popup(idx, '봉인됨! 🛡️', '#f43f5e');
+        await sleep(90);
+        return;
+      }
+
+      const activeId = overrideMetaId || inst.id;
+      const meta = SYMBOLS[activeId];
+      const cell = document.getElementById(`cell-${idx}`);
+      cell.classList.add('cell-active');
+
+      let gain = overrideMetaId ? meta.baseScore : calcSymbolDisplayScore(inst);
+      if (inst.permMult > 0) {
+        ctx.mult = +(ctx.mult + inst.permMult).toFixed(2);
+      }
+
+      // 유물: 현자의 돌 ([연금] 발동 시 배수 +0.4 & 코인 +1)
+      if (meta.tag === '연금' && hasRelic('philosopher_stone')) {
+        ctx.mult = +(ctx.mult + 0.4).toFixed(2);
+        state.coins += 1;
+      }
+
+      // --- 심볼별 고유 효과 ---
+      if (activeId === 'gold_ingot') {
+        state.coins += 1;
+        VFX.popup(idx, '💰+1', '#fde047');
+      }
+
+      // 1) 광부: 인접 광물 채굴
+      if (activeId === 'miner') {
+        for (const nIdx of getNeighbors(idx)) {
+          const target = state.board[nIdx];
+          if (target && !ctx.clearedIndices.has(nIdx) && SYMBOLS[target.id].tag === '광물' && target.id !== 'miner' && target.id !== 'furnace' && target.id !== 'blacksmith') {
+            const bonus = target.id === 'diamond' ? 65 : 30;
+            gain += bonus;
+            ctx.permRemoveUids.add(target.uid);
+            ctx.clearedIndices.add(nIdx);
+            state.stats.synergies++;
+            if (hasRelic('purifying_flame')) ctx.mult = +(ctx.mult + 0.35).toFixed(2);
+
+            VFX.spawnBeam(idx, nIdx, '#fbbf24');
+            VFX.spawnParticles(nIdx, target.id === 'diamond' ? '#38bdf8' : '#fbbf24', 24, 6);
+            VFX.popup(nIdx, `+${bonus} 채굴!`, '#fbbf24');
+            SoundFX.synergy();
+            logMsg(`⛏️ <b>광부</b>가 <b>${SYMBOLS[target.id].name}</b> 채굴! (+${bonus}점)`, 'synergy');
+            await sleep(170);
+            state.board[nIdx] = null;
+            renderCell(nIdx);
+          }
+        }
+      }
+
+      // 2) 용광로: 인접 광물을 녹여 영구 배수 흡수
+      if (activeId === 'furnace') {
+        for (const nIdx of getNeighbors(idx)) {
+          const target = state.board[nIdx];
+          if (target && !ctx.clearedIndices.has(nIdx) && (target.id === 'ore' || target.id === 'diamond')) {
+            const multGain = target.id === 'diamond' ? 0.5 : 0.3;
+            inst.permMult = +(inst.permMult + multGain).toFixed(2);
+            ctx.mult = +(ctx.mult + multGain).toFixed(2);
+            ctx.permRemoveUids.add(target.uid);
+            ctx.clearedIndices.add(nIdx);
+            state.stats.synergies++;
+            if (hasRelic('purifying_flame')) ctx.mult = +(ctx.mult + 0.35).toFixed(2);
+
+            VFX.spawnBeam(idx, nIdx, '#fb923c');
+            VFX.spawnParticles(nIdx, '#f97316', 26, 6);
+            VFX.popup(idx, `영구 배수 +${multGain}x!`, '#fb923c');
+            SoundFX.mult();
+            logMsg(`🔥 <b>용광로</b>가 ${SYMBOLS[target.id].name} 제련! 영구 배수 <b>+${multGain}x</b> 흡수`, 'mult');
+            await sleep(170);
+            state.board[nIdx] = null;
+            renderCell(nIdx);
+            renderCell(idx);
+          }
+        }
+      }
+
+      // 3) 대장장이: 인접 광물/기계 기본 점수 영구 +5
+      if (activeId === 'blacksmith') {
+        for (const nIdx of getNeighbors(idx)) {
+          const target = state.board[nIdx];
+          if (target && !ctx.clearedIndices.has(nIdx) && (SYMBOLS[target.id].tag === '광물' || SYMBOLS[target.id].tag === '기계')) {
+            target.bonusScore = (target.bonusScore || 0) + 5;
+            state.stats.synergies++;
+            VFX.spawnBeam(idx, nIdx, '#38bdf8');
+            VFX.popup(nIdx, '영구 +5 강화!', '#38bdf8');
+            SoundFX.synergy();
+            renderCell(nIdx);
+            logMsg(`🔨 <b>대장장이</b>가 <b>${SYMBOLS[target.id].name}</b> 기본 점수를 영구 +5 강화!`, 'synergy');
+            await sleep(140);
+          }
+        }
+      }
+
+      // 4) 물방울: 인접 씨앗 성장 +2 가속 & +12점
+      if (activeId === 'water_drop') {
+        for (const nIdx of getNeighbors(idx)) {
+          const target = state.board[nIdx];
+          if (target && !ctx.clearedIndices.has(nIdx) && target.id === 'seed') {
+            target.growth += 2;
+            gain += 12;
+            state.stats.synergies++;
+            VFX.spawnBeam(idx, nIdx, '#38bdf8');
+            VFX.popup(nIdx, '성장 +2! 🌱', '#38bdf8');
+            SoundFX.synergy();
+            renderCell(nIdx);
+            logMsg(`💧 <b>물방울</b>이 인접 씨앗의 성장을 가속! (+12점)`, 'synergy');
+            await sleep(140);
+          }
+        }
+      }
+
+      // 5) 벌집: 인접 자연 심볼당 +14점
+      if (activeId === 'hive') {
+        let natureCount = 0;
+        for (const nIdx of getNeighbors(idx)) {
+          const target = state.board[nIdx];
+          if (target && !ctx.clearedIndices.has(nIdx) && SYMBOLS[target.id].tag === '자연') {
+            natureCount++;
+            VFX.spawnBeam(idx, nIdx, '#fbbf24');
+            VFX.popup(nIdx, '+14 🐝', '#fde047');
+          }
+        }
+        if (natureCount > 0) {
+          gain += natureCount * 14;
+          logMsg(`🐝 <b>벌집</b>이 인접 자연 기물 ${natureCount}개와 공명! (+${natureCount * 14}점)`, 'synergy');
+        }
+      }
+
+      // 6) 황금나무: 배수 +0.25
+      if (activeId === 'golden_tree') {
+        ctx.mult = +(ctx.mult + 0.25).toFixed(2);
+        VFX.popup(idx, '+0.25x 🌳', '#34d399');
+      }
+
+      // 7) 씨앗 성장 및 황금나무 진화
+      if (activeId === 'seed') {
+        inst.growth++;
+        renderCell(idx);
+        if (inst.growth >= 3) {
+          inst.id = 'golden_tree';
+          state.stats.synergies++;
+          cell.classList.add('cell-synergy');
+          VFX.spawnParticles(idx, '#10b981', 30, 6);
+          VFX.popup(idx, 'EVOLVE! 🌳', '#34d399');
+          SoundFX.synergy();
+          renderCell(idx);
+          logMsg(`🌱 씨앗이 3회 성장하여 <b>🌳 황금나무</b>로 영구 진화!`, 'synergy');
+          await sleep(180);
+        }
+      }
+
+      // 8) 연금술사: 인접 동전 or 저주 기물을 황금괴로 연성
+      if (activeId === 'alchemist') {
+        for (const nIdx of getNeighbors(idx)) {
+          const target = state.board[nIdx];
+          if (target && !ctx.clearedIndices.has(nIdx) && (target.id === 'coin' || SYMBOLS[target.id].tag === '저주')) {
+            const oldName = SYMBOLS[target.id].name;
+            target.id = 'gold_ingot';
+            target.bonusScore = 0;
+            state.stats.synergies++;
+            VFX.spawnBeam(idx, nIdx, '#fbbf24');
+            VFX.spawnParticles(nIdx, '#fde047', 24, 5.5);
+            VFX.popup(nIdx, '황금괴 연성! 🥇', '#fde047');
+            SoundFX.synergy();
+            renderCell(nIdx);
+            logMsg(`⚗️ <b>연금술사</b>가 [${oldName}]을(를) <b>🥇 황금괴</b>로 영구 연성!`, 'synergy');
+            await sleep(170);
+          }
+        }
+      }
+
+      // 9) 성수: 인접 저주 기물 소멸 & 영구 기본 점수 +20
+      if (activeId === 'holy_water') {
+        for (const nIdx of getNeighbors(idx)) {
+          const target = state.board[nIdx];
+          if (target && !ctx.clearedIndices.has(nIdx) && SYMBOLS[target.id].tag === '저주') {
+            const curseName = SYMBOLS[target.id].name;
+            ctx.permRemoveUids.add(target.uid);
+            ctx.clearedIndices.add(nIdx);
+            inst.bonusScore = (inst.bonusScore || 0) + 20;
+            gain += 20;
+            state.stats.synergies++;
+            if (hasRelic('purifying_flame')) ctx.mult = +(ctx.mult + 0.35).toFixed(2);
+
+            VFX.spawnBeam(idx, nIdx, '#38bdf8');
+            VFX.spawnParticles(nIdx, '#38bdf8', 26, 6);
+            VFX.popup(idx, '정화 영구 +20!', '#38bdf8');
+            SoundFX.synergy();
+            logMsg(`🧪 <b>성수</b>가 [${curseName}]을 정화 소멸! 성수 기본 점수 영구 +20 증가`, 'synergy');
+            await sleep(170);
+            state.board[nIdx] = null;
+            renderCell(nIdx);
+            renderCell(idx);
+          }
+        }
+      }
+
+      // 기본 점수 반영 (저주받은 모래시계의 음수 포함)
+      if (gain !== 0) {
+        ctx.chips += gain;
+        if (gain > 0) {
+          VFX.popup(idx, `+${gain}`, '#38bdf8');
+          SoundFX.chime(stepNum);
+        } else {
+          VFX.popup(idx, `${gain}`, '#f43f5e');
+          SoundFX.curse();
+          logMsg(`⌛ <b>저주받은 모래시계</b>가 점수를 ${gain} 깎았습니다!`, 'boom');
+        }
+      }
+
+      // 10) 증폭기: 누적 기본 점수 ×1.5
+      if (activeId === 'amplifier') {
+        cell.classList.add('cell-mult');
+        ctx.chips = Math.round(ctx.chips * 1.5);
+        VFX.spawnParticles(idx, '#c084fc', 26, 6);
+        VFX.popup(idx, '점수 ×1.5!', '#e879f9');
+        SoundFX.mult();
+        logMsg(`⚡ <b>증폭기</b> 발동! 누적 기본 점수 <b>×1.5배 (${ctx.chips})</b>`, 'mult');
+        await sleep(170);
+        cell.classList.remove('cell-mult');
+      }
+
+      // 11) 도박사의 주사위: 무작위 배율
+      if (activeId === 'gambler_die') {
+        const minR = hasRelic('golden_dice_relic') ? 1.2 : 0.6;
+        const maxR = 3.2;
+        const roll = +(minR + Math.random() * (maxR - minR)).toFixed(2);
+        ctx.chips = Math.max(0, Math.round(ctx.chips * roll));
+        VFX.spawnParticles(idx, '#fbbf24', 24, 5.5);
+        VFX.popup(idx, `주사위 ×${roll}!`, '#fde047');
+        SoundFX.mult();
+        logMsg(`🎲 <b>도박사의 주사위</b> 결과: 누적 점수 <b>×${roll}배</b>!`, 'mult');
+        await sleep(170);
+      }
+
+      // 12) 공명 코어: 보드 위 서로 다른 태그 수당 배수 +0.35
+      if (activeId === 'resonance_core') {
+        const tags = new Set();
+        for (const s of state.board) {
+          if (s && SYMBOLS[s.id].tag !== '저주') tags.add(SYMBOLS[s.id].tag);
+        }
+        const bonusMult = +(tags.size * 0.35).toFixed(2);
+        ctx.mult = +(ctx.mult + bonusMult).toFixed(2);
+        VFX.spawnParticles(idx, '#a855f7', 26, 6);
+        VFX.popup(idx, `공명 +${bonusMult}x!`, '#c084fc');
+        SoundFX.mult();
+        logMsg(`🔮 <b>공명 코어</b>: ${tags.size}개 아키타입 공명 → 배수 <b>+${bonusMult}x</b>!`, 'mult');
+        await sleep(170);
+      }
+
+      // 13) 기어: 바로 왼쪽 칸 심볼 효과 복사 발동
+      if (activeId === 'gear' && !overrideMetaId && col > 0) {
+        const leftInst = state.board[idx - 1];
+        if (leftInst && leftInst.id !== 'gear' && SYMBOLS[leftInst.id].tag !== '저주') {
+          VFX.spawnBeam(idx, idx - 1, '#38bdf8');
+          logMsg(`⚙️ <b>기어</b>가 왼쪽의 <b>${SYMBOLS[leftInst.id].name}</b> 효과를 복사 발동!`, 'synergy');
+          await sleep(130);
+          await triggerSingleCell(idx, ctx, stepNum, leftInst.id);
+        }
+      }
+
+      // 유물: 오버클럭 코어 ([기계] 발동 시 배수 ×1.25)
+      if (meta.tag === '기계' && hasRelic('overclock_core')) {
+        ctx.mult = +(ctx.mult * 1.25).toFixed(2);
+      }
+
+      // 14) 시한폭탄: 2회 스핀 후 대폭발
+      if (activeId === 'time_bomb' && !overrideMetaId) {
+        inst.growth++;
+        renderCell(idx);
+        if (inst.growth >= 2) {
+          cell.classList.add('cell-destroy');
+          const stage = document.getElementById('main-stage');
+          stage.classList.remove('shake-screen');
+          void stage.offsetWidth;
+          stage.classList.add('shake-screen');
+
+          SoundFX.explosion();
+          VFX.spawnParticles(idx, '#f43f5e', 40, 8);
+          VFX.popup(idx, 'TIME BOMB! 💥', '#f43f5e');
+
+          let boomCount = 0;
+          for (const nIdx of getNeighbors(idx)) {
+            const target = state.board[nIdx];
+            if (target && !ctx.clearedIndices.has(nIdx)) {
+              boomCount++;
+              ctx.permRemoveUids.add(target.uid);
+              ctx.clearedIndices.add(nIdx);
+              if (hasRelic('purifying_flame')) ctx.mult = +(ctx.mult + 0.35).toFixed(2);
+              VFX.spawnParticles(nIdx, '#f43f5e', 18, 5);
+              state.board[nIdx] = null;
+              renderCell(nIdx);
+            }
+          }
+          ctx.permRemoveUids.add(inst.uid);
+          ctx.clearedIndices.add(idx);
+          const boomBonus = boomCount * 40;
+          ctx.chips += boomBonus;
+          logMsg(`💣 <b>시한폭탄</b> 대폭발! 주변 ${boomCount}개 기물 소멸 (+${boomBonus}점)`, 'boom');
+          await sleep(240);
+          state.board[idx] = null;
+          renderCell(idx);
+        }
+      }
+
+      updatePayoutBoard(ctx.chips, ctx.mult);
+      await sleep(110);
+      cell.classList.remove('cell-active', 'cell-synergy', 'cell-destroy');
+    }
+
+    // 전체 15칸 순차 정산 파이프라인
+    async function resolveFullBoard() {
+      // 9라운드 보스 [심연의 수집가]는 기본 배수 0.5 시작
+      let startMult = (state.activeBoss && state.activeBoss.id === 'abyss_collector') ? 0.5 : 1.0;
+
+      if (hasRelic('golden_pickaxe')) startMult += 0.3;
+      if (hasRelic('golden_dice_relic')) startMult += 0.6;
+      if (hasRelic('chaos_crown')) startMult = +(startMult * 1.5).toFixed(2);
+
+      if (hasRelic('empty_aesthetics')) {
+        const emptySlots = state.board.filter(x => x === null).length;
+        if (emptySlots > 0) {
+          startMult = +(startMult + emptySlots * 0.3).toFixed(2);
+          logMsg(`🌌 빈 공간의 미학: 빈 칸 ${emptySlots}개 → 배수 +${(emptySlots * 0.3).toFixed(2)}`, 'mult');
+        }
+      }
+
+      if (hasRelic('prism_lens')) {
+        const uniqueTags = new Set(state.board.filter(s => s && SYMBOLS[s.id].tag !== '저주').map(s => SYMBOLS[s.id].tag));
+        if (uniqueTags.size >= 3) {
+          startMult = +(startMult * 1.4).toFixed(2);
+          logMsg(`🌈 프리즘 렌즈: ${uniqueTags.size}종 아키타입 조화 → 배수 ×1.4 증폭!`, 'mult');
+        }
+      }
+
+      const ctx = {
+        chips: 0,
+        mult: startMult,
+        permRemoveUids: new Set(),
+        clearedIndices: new Set()
+      };
+
+      updatePayoutBoard(ctx.chips, ctx.mult);
+
+      for (let i = 0; i < 15; i++) {
+        if (!state.board[i] || ctx.clearedIndices.has(i)) continue;
+        await triggerSingleCell(i, ctx, i + 1);
+
+        // 유물: 장인의 설계도 (5열 심볼 2회 발동)
+        if ((i % 5 === 4) && hasRelic('master_blueprint') && state.board[i] && !ctx.clearedIndices.has(i)) {
+          logMsg(`📜 <b>장인의 설계도</b>: 5열 심볼 추가 발동!`, 'synergy');
+          await triggerSingleCell(i, ctx, i + 1);
+        }
+      }
+
+      if (ctx.permRemoveUids.size > 0) {
+        state.deck = state.deck.filter(s => !ctx.permRemoveUids.has(s.uid));
+      }
+
+      const finalScore = Math.max(0, Math.round(ctx.chips * ctx.mult));
+      updatePayoutBoard(ctx.chips, ctx.mult, finalScore);
+
+      if (finalScore > state.stats.bestSpin) {
+        state.stats.bestSpin = finalScore;
+      }
+
+      const prevTotal = state.currentScore;
+      state.currentScore += finalScore;
+      animateNumber(document.getElementById('hud-score'), prevTotal, state.currentScore, 450);
+
+      logMsg(`✨ 스핀 정산 완료: <b>${Math.round(ctx.chips).toLocaleString()} × ${ctx.mult.toFixed(2)} = +${finalScore.toLocaleString()}점</b>`, 'header');
+    }
+
+    /* ==========================================================================
+       10. 상점, TP 강화, 덱 압축, 도감, 결과 모달
+       ========================================================================== */
+    function openShopModal() {
+      state.shopPicked = false;
+      state.tpUpgradedThisShop = false;
+      rollShopInventory();
+      renderShop();
+      document.getElementById('modal-shop').classList.remove('hidden');
+      document.getElementById('modal-shop').classList.add('flex');
+    }
+
+    function rollShopInventory() {
+      const pool = Object.keys(SYMBOLS).filter(id => id !== 'golden_tree' && SYMBOLS[id].tag !== '저주');
+      state.shopSymbols = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+
+      const unowned = Object.keys(RELICS).filter(id => !hasRelic(id));
+      state.shopRelics = unowned.sort(() => Math.random() - 0.5).slice(0, 2);
+    }
+
+    function rerollShop() {
+      const cost = hasRelic('magnet_coil') ? 1 : 2;
+      if (state.coins < cost) return;
+      state.coins -= cost;
+      SoundFX.coin();
+      rollShopInventory();
+      renderShop();
+      refreshHUD();
+    }
+
+    function renderShop() {
+      document.getElementById('shop-clear-label').textContent = `ROUND ${state.round} / ${state.maxRounds} CLEAR!`;
+      document.getElementById('shop-coins').textContent = state.coins;
+      document.getElementById('shop-max-tp').textContent = getMaxTP();
+      document.getElementById('tp-upgrade-cost-badge').textContent = `💰 ${state.tpUpgradeCost}`;
+
+      const skipBtn = document.getElementById('btn-skip-symbol');
+      skipBtn.disabled = state.shopPicked;
+      skipBtn.classList.toggle('opacity-40', state.shopPicked);
+
+      const tpBtn = document.getElementById('btn-upgrade-tp');
+      const canUpgradeTP = !state.tpUpgradedThisShop && state.coins >= state.tpUpgradeCost;
+      tpBtn.disabled = !canUpgradeTP;
+      tpBtn.textContent = state.tpUpgradedThisShop ? '강화 완료 ✅' : canUpgradeTP ? `TP 한도 +1 (💰 ${state.tpUpgradeCost})` : '코인 부족';
+      tpBtn.className = `mt-3 w-full py-2 rounded-xl text-xs font-extrabold transition ${state.tpUpgradedThisShop ? 'bg-slate-800 text-emerald-400' : canUpgradeTP ? 'bg-sky-600 hover:bg-sky-500 text-white shadow' : 'bg-slate-900 text-slate-600 cursor-not-allowed'}`;
+
+      // 다음 라운드 예고
+      const nextCfg = ROUND_CONFIG[state.round + 1];
+      if (nextCfg) {
+        document.getElementById('next-round-preview').innerHTML = nextCfg.boss
+          ? `<span class="text-rose-400">⚠️ 다음은 보스전 [${nextCfg.boss.name}] (목표: ${nextCfg.target.toLocaleString()}점)</span>`
+          : `다음 라운드 목표: <span class="text-amber-300 font-mono-num">${nextCfg.target.toLocaleString()}점</span>`;
+      }
+
+      const symContainer = document.getElementById('shop-symbol-cards');
+      symContainer.innerHTML = state.shopSymbols.map(sid => {
+        const s = SYMBOLS[sid];
+        const rarityClass = `rarity-${s.rarity}`;
+        const disabled = state.shopPicked ? 'opacity-40 pointer-events-none' : 'hover:-translate-y-1 cursor-pointer';
+        const rarityTextColor = s.rarity === 'legendary' ? 'text-amber-400' : s.rarity === 'rare' ? 'text-sky-400' : 'text-slate-400';
+
+        return `
+          <div onclick="chooseShopSymbol('${sid}')" class="bg-slate-950 border-2 ${rarityClass} rounded-2xl p-3.5 flex flex-col justify-between transition ${disabled}">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-3xl">${s.icon}</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900 ${rarityTextColor}">${s.rarityLabel} · ${s.tag}</span>
+              </div>
+              <div class="font-extrabold text-sm text-white">${s.name} <span class="text-xs font-mono-num text-slate-400">(+${s.baseScore})</span></div>
+              <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${s.desc}</p>
+            </div>
+            <div class="mt-3 text-center bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-xl py-1.5 text-xs font-extrabold">
+              ${state.shopPicked ? '선택 완료' : '+ 덱에 영입하기'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const relicContainer = document.getElementById('shop-relic-cards');
+      if (state.shopRelics.length === 0) {
+        relicContainer.innerHTML = `<div class="text-xs text-slate-500 col-span-2">모든 유물을 수집했습니다!</div>`;
+      } else {
+        relicContainer.innerHTML = state.shopRelics.map(rid => {
+          const r = RELICS[rid];
+          const owned = hasRelic(rid);
+          const affordable = !owned && state.coins >= r.cost;
+          return `
+            <div class="bg-slate-950 border border-purple-500/40 rounded-2xl p-3.5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-3xl">${r.icon}</span>
+                  <span class="font-mono-num text-xs font-extrabold text-yellow-400 bg-yellow-950/60 border border-yellow-500/30 px-2 py-0.5 rounded-lg">💰 ${r.cost}</span>
+                </div>
+                <div class="font-extrabold text-sm text-purple-300">${r.name}</div>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed">${r.desc}</p>
+              </div>
+              <button onclick="buyRelic('${rid}')" ${affordable ? '' : 'disabled'} class="mt-3 w-full py-2 rounded-xl text-xs font-extrabold transition ${owned ? 'bg-slate-800 text-emerald-400' : affordable ? 'bg-purple-600 hover:bg-purple-500 text-white shadow' : 'bg-slate-900 text-slate-600 cursor-not-allowed'}">
+                ${owned ? '장착 완료 ✅' : affordable ? `유물 구매 (💰 ${r.cost})` : '코인 부족'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function chooseShopSymbol(sid) {
+      if (state.shopPicked) return;
+      state.deck.push(makeInstance(sid));
+      state.shopPicked = true;
+      SoundFX.coin();
+      logMsg(`🃏 신규 심볼 <b>${SYMBOLS[sid].icon} ${SYMBOLS[sid].name}</b> 영입 완료!`, 'header');
+      renderShop();
+      refreshHUD();
+    }
+
+    function skipShopSymbol() {
+      if (state.shopPicked) return;
+      state.coins += 4;
+      state.shopPicked = true;
+      SoundFX.coin();
+      logMsg(`💰 심볼 영입을 건너뛰고 <b>코인 +4</b>를 획득했습니다.`, 'header');
+      renderShop();
+      refreshHUD();
+    }
+
+    function buyRelic(rid) {
+      const r = RELICS[rid];
+      if (hasRelic(rid) || state.coins < r.cost) return;
+      state.coins -= r.cost;
+      state.relics.push(rid);
+      SoundFX.synergy();
+      logMsg(`🏺 패시브 유물 <b>${r.icon} ${r.name}</b> 장착!`, 'header');
+      renderShop();
+      refreshHUD();
+    }
+
+    function upgradeMaxTP() {
+      if (state.tpUpgradedThisShop || state.coins < state.tpUpgradeCost) return;
+      state.coins -= state.tpUpgradeCost;
+      state.baseMaxTP += 1;
+      state.tpUpgradeCost += 4;
+      state.tpUpgradedThisShop = true;
+      SoundFX.synergy();
+      logMsg(`⚡ 전술 시스템 업그레이드! 최대 TP가 <b>${getMaxTP()}</b>으로 확장되었습니다.`, 'header');
+      renderShop();
+      refreshHUD();
+    }
+
+    function nextRound() {
+      closeModal('modal-shop');
+      state.round++;
+      const cfg = ROUND_CONFIG[state.round];
+
+      state.targetScore = cfg.target;
+      state.currentScore = 0;
+      state.spinsLeft = cfg.spins;
+      state.tp = getMaxTP();
+      state.board = Array(15).fill(null);
+      state.lockedCols = [false, false, false, false, false];
+      state.bossSealedCols = [false, false, false, false, false];
+      state.activeBoss = cfg.boss;
+
+      if (hasRelic('tactical_battery')) state.coins += 2;
+      if (hasRelic('chaos_crown')) {
+        state.deck.push(makeInstance('rusty_scrap'));
+        logMsg(`👑 혼돈의 왕관 페널티: 덱에 [녹슨 고철] 1장이 추가되었습니다.`, 'boom');
+      }
+
+      // 보스 블라인드 특수 기믹 적용
+      if (state.activeBoss) {
+        SoundFX.curse();
+        if (state.activeBoss.id === 'iron_warden') {
+          state.bossSealedCols[0] = true;
+          state.deck.push(makeInstance('rusty_scrap'), makeInstance('rusty_scrap'));
+        } else if (state.activeBoss.id === 'time_warper') {
+          state.deck.push(makeInstance('cursed_hourglass'), makeInstance('cursed_hourglass'));
+        }
+        logMsg(`👹 <b>${state.activeBoss.name} 등장!</b> ${state.activeBoss.desc}`, 'boom');
+      } else {
+        logMsg(`🚀 <b>ROUND ${state.round} / ${state.maxRounds}</b> 시작! 목표 점수: <b>${state.targetScore.toLocaleString()}점</b>`, 'header');
+      }
+
+      document.getElementById('hud-score').textContent = '0';
+      buildEmptyGrid();
+      updatePayoutBoard(0, state.activeBoss && state.activeBoss.id === 'abyss_collector' ? 0.5 : 1.0, 0);
+      refreshHUD();
+    }
+
+    /* 내 덱 보기 & 압축 */
+    function openDeckModal() {
+      renderDeckModal();
+      document.getElementById('modal-deck').classList.remove('hidden');
+      document.getElementById('modal-deck').classList.add('flex');
+    }
+
+    function renderDeckModal() {
+      document.getElementById('deck-modal-coins').textContent = state.coins;
+      document.getElementById('deck-remove-cost').textContent = `💰 ${state.removeCost}`;
+
+      const grid = document.getElementById('deck-grid');
+      const sortedDeck = [...state.deck].sort((a, b) => a.id.localeCompare(b.id));
+
+      grid.innerHTML = sortedDeck.map(inst => {
+        const s = SYMBOLS[inst.id];
+        const pts = calcSymbolDisplayScore(inst);
+        const canRemove = state.coins >= state.removeCost && state.deck.length > 1;
+        const isCurse = s.tag === '저주';
+        return `
+          <div class="bg-slate-950 border ${isCurse ? 'border-rose-500/60' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-2xl">${s.icon}</span>
+              <div class="truncate">
+                <div class="text-xs font-extrabold ${isCurse ? 'text-rose-300' : 'text-white'} truncate">${s.name}</div>
+                <div class="text-[10px] text-slate-400">${s.tag} · 기본 ${pts >= 0 ? '+' + pts : pts} ${inst.permMult > 0 ? `(+${inst.permMult}x)` : ''}</div>
+              </div>
+            </div>
+            <button onclick="removeCardFromDeck(${inst.uid})" ${canRemove ? '' : 'disabled'} class="shrink-0 bg-rose-950/90 hover:bg-rose-800 disabled:opacity-30 text-rose-300 border border-rose-500/40 text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition">
+              제거 💰${state.removeCost}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function removeCardFromDeck(uid) {
+      if (state.coins < state.removeCost || state.deck.length <= 1) return;
+      const target = state.deck.find(s => s.uid === uid);
+      if (!target) return;
+
+      state.coins -= state.removeCost;
+      state.removeCost++;
+      state.deck = state.deck.filter(s => s.uid !== uid);
+      SoundFX.explosion();
+
+      logMsg(`✂️ 덱 압축: <b>${SYMBOLS[target.id].name}</b> 심볼을 덱에서 영구 제거했습니다.`, 'boom');
+      renderDeckModal();
+      if (!document.getElementById('modal-shop').classList.contains('hidden')) renderShop();
+      refreshHUD();
+    }
+
+    /* 도감 모달 */
+    function openGuideModal() {
+      document.getElementById('guide-symbols').innerHTML = Object.values(SYMBOLS).map(s => `
+        <div class="bg-slate-950 border ${s.tag === '저주' ? 'border-rose-500/50' : 'border-slate-800'} p-3 rounded-xl flex items-start gap-2.5">
+          <span class="text-2xl">${s.icon}</span>
+          <div>
+            <div class="font-extrabold ${s.tag === '저주' ? 'text-rose-300' : 'text-white'} text-xs">${s.name} <span class="text-slate-400 font-normal">(${s.tag} / ${s.baseScore >= 0 ? '+' + s.baseScore : s.baseScore})</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${s.desc}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('guide-relics').innerHTML = Object.values(RELICS).map(r => `
+        <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl flex items-start gap-2.5">
+          <span class="text-2xl">${r.icon}</span>
+          <div>
+            <div class="font-extrabold text-purple-300 text-xs">${r.name} <span class="text-yellow-400 font-normal">(💰 ${r.cost})</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${r.desc}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('modal-guide').classList.remove('hidden');
+      document.getElementById('modal-guide').classList.add('flex');
+    }
+
+    /* 승리 / 게임 오버 모달 */
+    function openResultModal(isVictory) {
+      const card = document.getElementById('result-card');
+      const emoji = document.getElementById('result-emoji');
+      const title = document.getElementById('result-title');
+      const sub = document.getElementById('result-subtitle');
+
+      if (isVictory) {
+        card.className = 'cabinet-bezel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 border-amber-400';
+        emoji.textContent = '👑';
+        title.textContent = '10-ROUND MASTER!';
+        title.className = 'font-display text-3xl text-amber-400';
+        sub.textContent = `최종 보스 [아키텍트]까지 10개 라운드를 모두 정복하고 슬롯바운드의 마스터가 되었습니다!`;
+        VFX.spawnParticles(7, '#fbbf24', 65, 9);
+      } else {
+        card.className = 'cabinet-bezel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 border-rose-500/60';
+        emoji.textContent = '💀';
+        title.textContent = 'GAME OVER';
+        title.className = 'font-display text-3xl text-rose-400';
+        sub.textContent = '주어진 스핀 내에 목표 점수를 달성하지 못했습니다.';
+      }
+
+      document.getElementById('stat-round').textContent = `Round ${state.round} / ${state.maxRounds}`;
+      document.getElementById('stat-best-spin').textContent = `${state.stats.bestSpin.toLocaleString()}점`;
+      document.getElementById('stat-synergies').textContent = `${state.stats.synergies}회`;
+      document.getElementById('stat-deck-size').textContent = `${state.deck.length}장`;
+
+      document.getElementById('modal-result').classList.remove('hidden');
+      document.getElementById('modal-result').classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      VFX.init();
+      initGame();
+    });
+  </script>
+</body>
+</html>
